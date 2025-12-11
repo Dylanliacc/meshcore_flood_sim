@@ -151,9 +151,8 @@ void setup() {
   );
 
 #ifdef BLE_PIN_CODE
-  char dev_name[32+16];
-  sprintf(dev_name, "%s%s", BLE_NAME_PREFIX, the_mesh.getNodeName());
-  serial_interface.begin(dev_name, the_mesh.getBLEPin());
+  // 设备名称将在 SerialBLEInterface::begin() 中自动生成为 meshcore-XXXX (MAC 后4位)
+  serial_interface.begin(NULL, the_mesh.getBLEPin());
 #else
   serial_interface.begin(Serial);
 #endif

@@ -382,9 +382,53 @@ void MyMesh::queueMessage(const ContactInfo &from, uint8_t txt_type, mesh::Packe
 }
 
 bool MyMesh::filterRecvFloodPacket(mesh::Packet* packet) {
+#ifdef FORCE_LINEAR_TOPOLOGY
+  // 线性拓扑测试模式：只接受来自虚拟邻居的包
+  // 设备按公钥第一个字节分组，只有相邻分组才能通信
+  // 例如: 设备A(0x00-0x3F) <-> 设备B(0x40-0x7F) <-> 设备C(0x80-0xBF) <-> 设备D(0xC0-0xFF)
+  
+  // 如果包的 path 为空，说明是直接接收的（不是转发的）
+  // 我们需要检查发送者是否是我们的虚拟邻居
+  if (packet->path_len >= 1) {
+    // 从 path 获取最后一跳的 hash（即发送给我们的节点）
+    uint8_t sender_hash = packet->path[packet->path_len - 1];
+    uint8_t my_group = (self_id.pub_key[0] >> 6) & 0x03;  // 分成4组: 0,1,2,3
+    uint8_t sender_group = (sender_hash >> 6) & 0x03;      // 猜测发送者分组
+    
+    int diff = abs((int)my_group - (int)sender_group);
+    if (diff > 1) {
+      // 非相邻节点，丢弃
+      MESH_DEBUG_PRINTLN("TOPO: Dropping packet from non-neighbor group %d (my group: %d)", sender_group, my_group);
+      return true;  // true = 过滤掉此包
+    }
+  }
+#endif
+  
   // REVISIT: try to determine which Region (from transport_codes[1]) that Sender is indicating for replies/responses
   //    if unknown, fallback to finding Region from transport_codes[0], the 'scope' used by Sender
   return false;
+}
+
+bool MyMesh::allowPacketForward(const mesh::Packet* packet) {
+#ifdef ENABLE_FORWARDING
+  // 限制 flood 最大跳数，防止无限转发
+  #ifdef FLOOD_MAX_HOPS
+  if (packet->isRouteFlood() && packet->path_len >= FLOOD_MAX_HOPS) return false;
+  #else
+  if (packet->isRouteFlood() && packet->path_len >= 8) return false;  // 默认最大 8 跳
+  #endif
+  
+  #ifdef FORCE_LINEAR_TOPOLOGY
+  // 线性拓扑：只转发给相邻节点
+  // 由于我们无法控制广播的接收者，这里只确保我们愿意转发
+  MESH_DEBUG_PRINTLN("TOPO: Forwarding packet, my group: %d, path_len: %d", 
+      (self_id.pub_key[0] >> 6) & 0x03, packet->path_len);
+  #endif
+  
+  return true;  // 启用转发
+#else
+  return false;  // 默认行为：Companion Radio 不转发
+#endif
 }
 
 void MyMesh::sendFloodScoped(const ContactInfo& recipient, mesh::Packet* pkt, uint32_t delay_millis) {

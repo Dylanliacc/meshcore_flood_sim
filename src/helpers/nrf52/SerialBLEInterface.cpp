@@ -34,7 +34,16 @@ void SerialBLEInterface::begin(const char* device_name, uint32_t pin_code) {
   Bluefruit.configPrphConn(250, BLE_GAP_EVENT_LENGTH_MIN, 16, 16);  // increase MTU
   Bluefruit.setTxPower(BLE_TX_POWER);
   Bluefruit.begin();
-  Bluefruit.setName(device_name);
+
+  // 在 Bluefruit.begin() 之后获取 MAC 地址，生成设备名称
+  // 格式: meshcore-XXXX (MAC 地址后 2 字节)
+  uint8_t mac_addr[6];
+  Bluefruit.getAddr(mac_addr);
+  char final_name[32];
+  sprintf(final_name, "meshcore-%02X%02X", mac_addr[1], mac_addr[0]);
+  Bluefruit.setName(final_name);
+  BLE_DEBUG_PRINTLN("BLE Name: %s (MAC: %02X:%02X:%02X:%02X:%02X:%02X)", 
+      final_name, mac_addr[5], mac_addr[4], mac_addr[3], mac_addr[2], mac_addr[1], mac_addr[0]);
 
   Bluefruit.Security.setMITM(true);
   Bluefruit.Security.setPIN(charpin);
