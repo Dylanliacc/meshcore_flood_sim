@@ -1,0 +1,32 @@
+# MeshCore 模拟器默认场景配置
+
+# 场景参数
+AREA_SIZE: 10000        # 区域大小 (m)
+NR_NODES: 10            # 节点数量
+SEED: 42                # 随机种子
+
+# 协议参数
+HOP_LIMIT: 3            # 最大跳数
+MAX_PATH_SIZE: 64
+MAX_PACKET_PAYLOAD: 184
+
+# LoRa 参数
+FREQUENCY: 915000000    # 915 MHz
+BANDWIDTH: 125000       # 125 kHz
+SPREADING_FACTOR: 10
+CODING_RATE: 5
+TX_POWER: 22.0          # dBm
+SENSITIVITY: -132.0     # dBm
+
+# 路径损耗模型
+PATH_LOSS_EXPONENT: 2.8
+PATH_LOSS_REF_DIST: 1.0
+PATH_LOSS_REF_LOSS: 40.0
+
+# 仿真参数
+SIM_TIME: 1800000       # 30 分钟
+MESSAGE_PERIOD: 60000   # 1 分钟
+
+# 输出
+VERBOSE: true
+PLOT_RESULTS: true

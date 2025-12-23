@@ -4,7 +4,6 @@
 .vscode/c_cpp_properties.json
 .vscode/launch.json
 .vscode/ipch
-out/
 .direnv/
 .DS_Store
 .vscode/settings.json
@@ -14,3 +13,10 @@ cmake-*
 .cache
 .ccls
 compile_commands.json
+
+# Simulation outputs
+out/
+simulator/out/
+__pycache__/
+*.pyc
+*.pdf
